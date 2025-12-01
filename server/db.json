@@ -1,0 +1,31 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "email": "admin@gmail.com",
+      "password": "admin123",
+      "name": "Admin",
+      "role": "hr",
+      "token": null
+    },
+    {
+      "id": "e4bcd8b5-b141-4ab6-a13a-cae304dc06d7",
+      "name": "ABISHEK",
+      "email": "abishekyy001@gmail.com",
+      "password": "Abishek09",
+      "role": "employee",
+      "approved": false,
+      "createdAt": "2025-12-01T08:07:41.590Z"
+    },
+    {
+      "id": "b236ca76-c358-4262-8997-5108b1e3bcae",
+      "name": "ABISHEK",
+      "email": "abishekyy002@gmail.com",
+      "password": "Abishek09",
+      "role": "hr",
+      "approved": true,
+      "createdAt": "2025-12-01T08:08:40.984Z"
+    }
+  ],
+  "attendance": []
+}
