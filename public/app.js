@@ -1,5 +1,6 @@
 import {
   adminUpdateAttendance,
+  API_BASE,
   approveEmployee,
   checkIn,
   checkOut,
@@ -33,6 +34,8 @@ const attendanceEmptyEl = document.getElementById('attendance-empty');
 const refreshAttendanceBtn = document.getElementById('refresh-attendance');
 const clockInBtn = document.getElementById('clock-in-btn');
 const clockOutBtn = document.getElementById('clock-out-btn');
+const toggleHistoryBtn = document.getElementById('toggle-history-btn');
+const historyTableWrapper = document.getElementById('history-table-wrapper');
 
 const hrRowsEl = document.getElementById('hr-rows');
 const hrEmptyEl = document.getElementById('hr-empty');
@@ -101,6 +104,13 @@ function restoreSession() {
 }
 
 function handleStateChange() {
+  // Routing Logic
+  const path = window.location.pathname;
+  const isDashboard = path.includes('dashboard.html');
+  const isLogin = path.includes('index.html') || path === '/' || path.endsWith('/');
+
+  console.log('handleStateChange:', { path, isDashboard, isLogin, user: state.user, token: state.token });
+
   updateView();
   if (!state.user || !state.token) {
     state.attendance = [];
@@ -110,29 +120,57 @@ function handleStateChange() {
     renderAttendance();
     selectHrRecord(null);
     renderPendingUsers();
+
+    if (isDashboard) {
+      window.location.href = 'index.html';
+    }
     return;
   }
 
   if (userWelcome) {
-    userWelcome.textContent = `Welcome, ${state.user.name}`;
+    userWelcome.textContent = `Welcome, ${state.user.name || 'User'}`;
   }
 
-  if (state.user.role === 'employee') {
-    refreshAttendance();
-  } else if (state.user.role === 'hr') {
-    refreshHrDashboard();
-    refreshPendingUsers();
+  if (state.user && state.token) {
+    console.log('User logged in:', state.user);
+    // User is logged in
+    if (isLogin) {
+      window.location.href = 'dashboard.html';
+      return;
+    }
+
+    // Default to employee if role is missing or invalid
+    const role = state.user.role || 'employee';
+
+    if (role === 'employee') {
+      refreshAttendance();
+    } else if (role === 'hr') {
+      refreshHrDashboard();
+      refreshPendingUsers();
+    } else {
+      console.warn('Unknown role:', role);
+      // Fallback to employee view just in case
+      refreshAttendance();
+    }
+  } else {
+    // User is NOT logged in
+    if (isDashboard) {
+      window.location.href = 'index.html';
+      return;
+    }
   }
 }
 
 function updateView() {
   const isAuthed = Boolean(state.user && state.token);
-  authSection.classList.toggle('hidden', isAuthed);
-  mainApp.classList.toggle('hidden', !isAuthed);
+
+  if (authSection) authSection.classList.toggle('hidden', isAuthed);
+  if (mainApp) mainApp.classList.toggle('hidden', !isAuthed);
 
   if (isAuthed) {
-    employeeSection.classList.toggle('hidden', state.user.role !== 'employee');
-    hrSection.classList.toggle('hidden', state.user.role !== 'hr');
+    const role = state.user.role || 'employee';
+    if (employeeSection) employeeSection.classList.toggle('hidden', role !== 'employee');
+    if (hrSection) hrSection.classList.toggle('hidden', role !== 'hr');
   }
 }
 
@@ -152,53 +190,61 @@ function resetForms() {
   setFeedback(registerFeedback, '');
 }
 
-loginForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const formData = new FormData(loginForm);
-  const payload = Object.fromEntries(formData.entries());
+if (loginForm) {
+  loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const formData = new FormData(loginForm);
+    const payload = Object.fromEntries(formData.entries());
 
-  setFeedback(loginFeedback, '');
-  setLoading(loginForm, true);
-  try {
-    const { token, user } = await loginUser(payload);
-    setFeedback(loginFeedback, 'Success! Redirecting...', 'success');
-    // Small delay to show success message
-    setTimeout(() => persistSession(user, token), 500);
-  } catch (error) {
-    setFeedback(loginFeedback, error.message);
-  } finally {
-    setLoading(loginForm, false);
-  }
-});
+    setFeedback(loginFeedback, '');
+    setLoading(loginForm, true);
+    try {
+      const { token, user } = await loginUser(payload);
+      setFeedback(loginFeedback, 'Success! Redirecting...', 'success');
+      // Small delay to show success message
+      setTimeout(() => persistSession(user, token), 500);
+    } catch (error) {
+      setFeedback(loginFeedback, error.message);
+    } finally {
+      setLoading(loginForm, false);
+    }
+  });
+}
 
-registerForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const formData = new FormData(registerForm);
-  const payload = Object.fromEntries(formData.entries());
+if (registerForm) {
+  registerForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const formData = new FormData(registerForm);
+    const payload = Object.fromEntries(formData.entries());
 
-  setFeedback(registerFeedback, '');
-  setLoading(registerForm, true);
-  try {
-    await registerUser(payload);
-    setFeedback(registerFeedback, 'Account created! Please wait for HR approval.', 'success');
-    registerForm.reset();
-    setTimeout(() => switchTab('login'), 2000);
-  } catch (error) {
-    setFeedback(registerFeedback, error.message);
-  } finally {
-    setLoading(registerForm, false);
-  }
-});
+    setFeedback(registerFeedback, '');
+    setLoading(registerForm, true);
+    try {
+      await registerUser(payload);
+      setFeedback(registerFeedback, 'Account created! Please wait for HR approval.', 'success');
+      registerForm.reset();
+      setTimeout(() => switchTab('login'), 2000);
+    } catch (error) {
+      setFeedback(registerFeedback, error.message);
+    } finally {
+      setLoading(registerForm, false);
+    }
+  });
+}
 
 TAB_BUTTONS.forEach((btn) => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
-logoutBtn.addEventListener('click', () => {
-  persistSession(null, null);
-  resetForms();
-  switchTab('login');
-});
+if (logoutBtn) {
+  logoutBtn.addEventListener('click', () => {
+    console.log('Logout clicked');
+    persistSession(null, null);
+    resetForms();
+    // Force redirect to index.html
+    window.location.href = 'index.html';
+  });
+}
 
 // Show/Hide Password Toggle
 const showPasswordCheckbox = document.getElementById('show-password-login');
@@ -212,14 +258,33 @@ if (showPasswordCheckbox) {
 }
 
 clockInBtn?.addEventListener('click', async () => {
+  console.log('Check-in button clicked');
   setClockLoading(true);
   try {
-    await checkIn();
-    await refreshAttendance();
+    console.log('Calling checkIn API...');
+    const result = await checkIn();
+    console.log('Check-in successful:', result);
+    // Immediately add the new entry to state
+    state.attendance.unshift(result); // Add to beginning for proper sorting
+    // Force re-render to show the Check Out button immediately
+    renderAttendance();
+    console.log('UI updated - Check Out button should now be visible');
   } catch (error) {
+    console.error('Check-in error:', error);
     alert(error.message);
   } finally {
     setClockLoading(false);
+  }
+});
+
+toggleHistoryBtn?.addEventListener('click', () => {
+  const isHidden = historyTableWrapper.classList.contains('hidden');
+  if (isHidden) {
+    historyTableWrapper.classList.remove('hidden');
+    toggleHistoryBtn.textContent = 'Hide History';
+  } else {
+    historyTableWrapper.classList.add('hidden');
+    toggleHistoryBtn.textContent = 'View History';
   }
 });
 
@@ -227,6 +292,8 @@ clockOutBtn?.addEventListener('click', async () => {
   setClockLoading(true);
   try {
     await checkOut();
+    // Force refresh to get updated data with hours calculated
+    state.loadingAttendance = false; // Reset the guard
     await refreshAttendance();
   } catch (error) {
     alert(error.message);
@@ -249,7 +316,7 @@ hrRefreshBtn?.addEventListener('click', () => {
 });
 
 hrExportBtn?.addEventListener('click', () => {
-  exportHrPdf();
+  exportHrCsv();
 });
 
 pendingRefreshBtn?.addEventListener('click', () => {
@@ -331,62 +398,7 @@ async function refreshAttendance() {
   }
 }
 
-function renderAttendance() {
-  if (!clockStatusEl) return;
-  const entries = state.attendance || [];
-  const sorted = [...entries].sort((a, b) => new Date(b.clockIn) - new Date(a.clockIn));
 
-  if (attendanceRowsEl) {
-    attendanceRowsEl.innerHTML = sorted
-      .map((entry) => {
-        const inTime = entry.clockIn ? formatTime(entry.clockIn) : '—';
-        const outTime = entry.clockOut ? formatTime(entry.clockOut) : '—';
-        const hours = entry.hours ? entry.hours.toFixed(2) : '—';
-        return `<tr>
-          <td>${formatDate(entry.clockIn)}</td>
-          <td>${inTime}</td>
-          <td>${outTime}</td>
-          <td>${hours}</td>
-          <td class="status-${entry.status}">${entry.status}</td>
-        </tr>`;
-      })
-      .join('');
-  }
-
-  if (attendanceEmptyEl) {
-    attendanceEmptyEl.hidden = sorted.length > 0;
-  }
-
-  const openEntry = sorted.find((entry) => !entry.clockOut);
-  clockStatusEl.textContent = openEntry ? 'Checked In' : 'Checked Out';
-  clockStatusEl.className = openEntry ? 'status-text text-success' : 'status-text text-muted';
-
-  if (lastActivityEl) {
-    lastActivityEl.textContent = sorted[0] ? formatRelative(sorted[0].clockIn) : 'No records yet';
-  }
-  if (clockInBtn) {
-    clockInBtn.disabled = Boolean(openEntry);
-    clockInBtn.style.display = openEntry ? 'none' : 'inline-block';
-  }
-  if (clockOutBtn) {
-    clockOutBtn.disabled = !openEntry;
-    clockOutBtn.style.display = openEntry ? 'inline-block' : 'none';
-  }
-
-  const days = new Set(
-    sorted
-      .filter((entry) => entry.clockOut)
-      .map((entry) => formatDateKey(entry.clockIn))
-  );
-  if (daysPresentEl) {
-    daysPresentEl.textContent = days.size.toString();
-  }
-
-  const totalHours = sorted.reduce((sum, entry) => (entry.hours ? sum + entry.hours : sum), 0);
-  if (totalHoursEl) {
-    totalHoursEl.textContent = `${totalHours.toFixed(1)}h`;
-  }
-}
 
 async function refreshHrDashboard() {
   if (state.loadingHr) return;
@@ -436,8 +448,6 @@ function renderHrPanel() {
         <td>${entry.hours ? entry.hours.toFixed(2) : '—'}</td>
         <td class="status-${entry.status}">${entry.status}</td>
         <td>
-          <button class="tiny-btn approve" data-action="approve" data-id="${entry.id}">Approve</button>
-          <button class="tiny-btn reject" data-action="reject" data-id="${entry.id}">Reject</button>
           <button class="tiny-btn edit" data-action="edit" data-id="${entry.id}">Edit</button>
         </td>
       </tr>`;
@@ -469,6 +479,68 @@ function selectHrRecord(id) {
   hrEditForm.elements.clockOut.value = entry.clockOut ? toLocalInputValue(entry.clockOut) : '';
   hrEditForm.elements.status.value = entry.status;
   renderHrPanel();
+}
+
+// Update renderAttendance to show both buttons
+function renderAttendance() {
+  if (!clockStatusEl) return;
+  const entries = state.attendance || [];
+  const sorted = [...entries].sort((a, b) => new Date(b.clockIn) - new Date(a.clockIn));
+
+  if (attendanceRowsEl) {
+    attendanceRowsEl.innerHTML = sorted
+      .map((entry) => {
+        const inTime = entry.clockIn ? formatTime(entry.clockIn) : '—';
+        const outTime = entry.clockOut ? formatTime(entry.clockOut) : '—';
+        const hours = entry.hours ? entry.hours.toFixed(2) : '—';
+        return `<tr>
+          <td>${formatDate(entry.clockIn)}</td>
+          <td>${inTime}</td>
+          <td>${outTime}</td>
+          <td>${hours}</td>
+          <td class="status-${entry.status}">${entry.status}</td>
+        </tr>`;
+      })
+      .join('');
+  }
+
+  if (attendanceEmptyEl) {
+    attendanceEmptyEl.hidden = sorted.length > 0;
+  }
+
+  const openEntry = sorted.find((entry) => !entry.clockOut);
+  clockStatusEl.textContent = openEntry ? 'Checked In' : 'Checked Out';
+  clockStatusEl.className = openEntry ? 'status-text text-success' : 'status-text text-muted';
+
+  if (lastActivityEl) {
+    lastActivityEl.textContent = sorted[0] ? formatRelative(sorted[0].clockIn) : 'No records yet';
+  }
+  if (clockInBtn) {
+    clockInBtn.disabled = Boolean(openEntry);
+    clockInBtn.style.display = openEntry ? 'none' : 'inline-block';
+  }
+  if (clockOutBtn) {
+    clockOutBtn.disabled = !openEntry;
+    clockOutBtn.style.display = openEntry ? 'inline-block' : 'none';
+  }
+
+  const totalHours = sorted.reduce((sum, entry) => (entry.hours ? sum + entry.hours : sum), 0);
+  if (totalHoursEl) {
+    totalHoursEl.textContent = `${totalHours.toFixed(1)}h`;
+  }
+
+  // Calculate unique days present (only count completed check-ins)
+  const uniqueDays = new Set();
+  sorted.forEach((entry) => {
+    if (entry.clockOut) { // Only count completed days
+      const dateKey = formatDateKey(entry.clockIn);
+      uniqueDays.add(dateKey);
+    }
+  });
+
+  if (daysPresentEl) {
+    daysPresentEl.textContent = uniqueDays.size;
+  }
 }
 
 function renderPendingUsers() {
@@ -503,44 +575,37 @@ function getFilteredHrEntries() {
   });
 }
 
-function exportHrPdf() {
-  if (!window.jspdf || !window.jspdf.jsPDF) {
-    alert('PDF library not loaded yet. Please try again in a moment.');
-    return;
-  }
+function exportHrCsv() {
   const filtered = getFilteredHrEntries();
   if (!filtered.length) {
     alert('No matching records to export.');
     return;
   }
-  const doc = new window.jspdf.jsPDF({ orientation: 'landscape' });
-  doc.setFontSize(16);
-  doc.text('Attendance Report', 14, 18);
-  doc.setFontSize(10);
-  doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 26);
-  const tableHead = [['Employee', 'Date', 'Check In', 'Check Out', 'Hours', 'Status']];
-  const tableBody = filtered.map((entry) => [
+
+  const headers = ['Employee', 'Date', 'Check In', 'Check Out', 'Hours', 'Status'];
+  const rows = filtered.map((entry) => [
     entry.userName,
     formatDate(entry.clockIn),
     entry.clockIn ? formatTime(entry.clockIn) : '—',
     entry.clockOut ? formatTime(entry.clockOut) : '—',
-    entry.hours ? entry.hours.toFixed(2) : '—',
-    entry.status,
+    entry.hours ? entry.hours.toFixed(2) : '0',
+    entry.status || '—',
   ]);
-  if (typeof doc.autoTable === 'function') {
-    doc.autoTable({
-      startY: 32,
-      head: tableHead,
-      body: tableBody,
-    });
-  } else {
-    let y = 32;
-    tableBody.forEach((row) => {
-      doc.text(row.join(' | '), 14, y);
-      y += 6;
-    });
-  }
-  doc.save(`attendance-${Date.now()}.pdf`);
+
+  const csvContent = [
+    headers.join(','),
+    ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+  ].join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  link.setAttribute('href', url);
+  link.setAttribute('download', `attendance_export_${Date.now()}.csv`);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 function formatDate(iso) {
@@ -593,4 +658,39 @@ function toIsoString(localValue) {
   return date.toISOString();
 }
 
+// Auto-checkout on tab close
+window.addEventListener('beforeunload', (event) => {
+  if (state.user && state.user.role === 'employee') {
+    // Only attempt to clock out if there's an active check-in
+    const openEntry = state.attendance.find((entry) => !entry.clockOut);
+    if (openEntry) {
+      const token = localStorage.getItem('office_token');
+      if (token) {
+        // Use sendBeacon for reliable checkout on page unload
+        const url = `${API_BASE}/attendance/check-out`;
+        const blob = new Blob([JSON.stringify({ token })], { type: 'application/json' });
+
+        // Try sendBeacon first (most reliable)
+        const beaconSent = navigator.sendBeacon(url, blob);
+
+        // Fallback to fetch with keepalive if sendBeacon fails
+        if (!beaconSent) {
+          fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({}),
+            keepalive: true
+          }).catch(() => {
+            // Silently fail if checkout doesn't work
+          });
+        }
+      }
+    }
+  }
+});
+
 restoreSession();
+

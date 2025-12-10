@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:4000';
+export const API_BASE = 'https://onlineoffice-server.onrender.com';
 
 function request(path, options = {}) {
   const token = localStorage.getItem('office_token');
@@ -43,8 +43,11 @@ export function checkIn() {
   return request('/attendance/check-in', { method: 'POST' });
 }
 
-export function checkOut() {
-  return request('/attendance/check-out', { method: 'POST' });
+export function checkOut(options = {}) {
+  return request('/attendance/check-out', {
+    method: 'POST',
+    ...options
+  });
 }
 
 export function updateAttendanceStatus(id, status) {
@@ -71,4 +74,6 @@ export function approveEmployee(id) {
     body: JSON.stringify({ approved: true }),
   });
 }
+
+
 

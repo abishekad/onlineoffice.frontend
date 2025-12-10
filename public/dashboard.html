@@ -1,21 +1,176 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Employee Dashboard</title>
-    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - XPool Online Office</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./responsive.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
+
 <body>
-    <h2 id="welcome"></h2>
+    <div class="app-container">
+        <!-- Main App Section -->
+        <main id="main-app">
+            <header class="app-header">
+                <div class="brand">
+                    <img src="./logo.jpg" alt="XP" class="brand__logo-img" />
+                    <div>
+                        <h1>XPool Online Office</h1>
+                        <p id="user-welcome">Welcome</p>
+                    </div>
+                </div>
+                <button id="logout-btn" class="ghost-btn">Logout</button>
+            </header>
 
-    <button onclick="startWork()">Start Work</button>
-    <button onclick="endWork()">End Work</button>
+            <div class="content-wrapper">
+                <!-- Employee Section -->
+                <section id="employee-section" class="card hidden">
+                    <div class="section-header">
+                        <h2>My Workspace</h2>
+                        <p>Manage your daily attendance.</p>
+                    </div>
 
-    <br><br>
+                    <div class="clock-panel">
+                        <article class="stat-card">
+                            <p>Status</p>
+                            <h3 id="clock-status" class="status-text text-muted">Checked Out</h3>
+                        </article>
+                        <article class="stat-card">
+                            <p>Last Activity</p>
+                            <h3 id="last-activity" class="status-text text-muted">No records yet</h3>
+                        </article>
+                        <article class="stat-card">
+                            <p>Days Present</p>
+                            <h3 id="days-present">0</h3>
+                        </article>
+                        <article class="stat-card">
+                            <p>Total Hours</p>
+                            <h3 id="hours-total">0h</h3>
+                        </article>
+                    </div>
 
-    <button onclick="downloadPDF()">Download Attendance PDF</button>
+                    <div style="text-align: center; margin: 20px 0;">
+                        <button id="clock-in-btn" class="primary-btn">Check In</button>
+                        <button id="clock-out-btn" class="primary-btn" style="display: none;">Check Out</button>
+                    </div>
 
-    <p id="status"></p>
+                    <div style="text-align: center; margin: 20px 0;">
+                        <button id="toggle-history-btn" class="ghost-btn">View History</button>
+                    </div>
 
-    <script src="script.js"></script>
+                    <div id="history-table-wrapper" class="table-wrapper hidden">
+                        <div class="table-header">
+                            <h3>History</h3>
+                            <button id="refresh-attendance" class="ghost-btn small">Refresh</button>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Check In</th>
+                                    <th>Check Out</th>
+                                    <th>Hours</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-rows"></tbody>
+                        </table>
+                        <p id="attendance-empty" class="empty-state">No records found.</p>
+                    </div>
+                </section>
+
+                <!-- HR Section -->
+                <section id="hr-section" class="card hidden">
+                    <div class="section-header">
+                        <h2>HR Dashboard</h2>
+                        <p>Manage employees and attendance.</p>
+                    </div>
+
+                    <div class="filters-row">
+                        <label>
+                            Filter:
+                            <select id="hr-filter">
+                                <option value="all">All Records</option>
+                                <option value="pending">Pending Approval</option>
+                                <option value="approved">Approved</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+                        </label>
+                        <button id="hr-refresh" class="ghost-btn small">Refresh</button>
+                    </div>
+
+                    <div id="pending-users-card" class="pending-card hidden">
+                        <div class="pending-header">
+                            <h3>New User Requests</h3>
+                            <button id="pending-refresh" class="ghost-btn small">Refresh</button>
+                        </div>
+                        <ul id="pending-users-list"></ul>
+                        <p id="pending-empty" class="empty-state">No pending requests.</p>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <div class="table-header">
+                            <h3>All Employee Attendance</h3>
+                            <button id="hr-export" class="ghost-btn small">Export CSV</button>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Date</th>
+                                    <th>Check In</th>
+                                    <th>Check Out</th>
+                                    <th>Hours</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hr-rows"></tbody>
+                        </table>
+                        <p id="hr-empty" class="empty-state">No records found.</p>
+                    </div>
+
+                    <div id="hr-edit-panel" class="hr-edit-panel hidden">
+                        <div class="panel-header">
+                            <h3>Edit Record</h3>
+                            <button id="hr-cancel-edit" class="ghost-btn small">Cancel</button>
+                        </div>
+                        <form id="hr-edit-form">
+                            <input type="hidden" name="id" />
+                            <div class="form-grid">
+                                <label>
+                                    Check In
+                                    <input type="datetime-local" name="clockIn" required />
+                                </label>
+                                <label>
+                                    Check Out
+                                    <input type="datetime-local" name="clockOut" />
+                                </label>
+                                <label>
+                                    Status
+                                    <select name="status">
+                                        <option value="submitted">Submitted</option>
+                                        <option value="approved">Approved</option>
+                                        <option value="rejected">Rejected</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <button type="submit" class="primary-btn">Save Changes</button>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+    <script type="module" src="./app.js"></script>
 </body>
+
 </html>

@@ -59,7 +59,7 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background: radial-gradient(circle at 50% 120%, rgba(255,255,255,0.2) 0%, transparent 60%);
+  background: radial-gradient(circle at 50% 120%, rgba(255, 255, 255, 0.2) 0%, transparent 60%);
   pointer-events: none;
 }
 
@@ -91,8 +91,16 @@ body {
   margin-bottom: 1rem;
 }
 
+.brand-logo-img {
+  width: 120px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
 .company-badge {
-  background: #7E57C2; /* Purple badge from image */
+  background: #7E57C2;
+  /* Purple badge from image */
   color: white;
   display: inline-block;
   padding: 0.25rem 0.75rem;
@@ -283,17 +291,11 @@ body {
   gap: 1rem;
 }
 
-.brand__logo {
+.brand__logo-img {
   width: 40px;
   height: 40px;
-  background: var(--primary-color);
-  color: white;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-  font-size: 1.2rem;
+  object-fit: cover;
 }
 
 .brand h1 {
@@ -514,7 +516,7 @@ tr:hover td {
     text-align: center;
     gap: 1.5rem;
   }
-  
+
   .auth-card {
     padding: 1.5rem;
   }
